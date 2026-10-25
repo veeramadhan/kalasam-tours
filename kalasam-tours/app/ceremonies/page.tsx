@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ceremonyImage } from "@/data/homepage";
-import { ImageCard } from "@/components/home/ImageCard";
-import { Reveal } from "@/components/home/Reveal";
+import { ImageCard } from "../_components/shared/ImageCard";
+import { Reveal } from "../_components/shared/Reveal";
 
-export function FamilyCeremonies() {
+export default function CeremoniesPage() {
   return (
     <section
       id="ceremonies"
@@ -20,7 +20,7 @@ export function FamilyCeremonies() {
       </Reveal>
       <Reveal className="ceremony-copy">
         <div className="eyebrow">Life&apos;s Sacred Milestones</div>
-        <h2 id="ceremony-title">Celebrate Your Family&apos;s Story</h2>
+        <h1 id="ceremony-title">Celebrate Your Family&apos;s Story</h1>
         <div className="ornament ornament-left" aria-hidden="true" />
         <p className="body-copy">
           Mark your 60th marriage anniversary, family ceremony or spiritual
@@ -30,7 +30,7 @@ export function FamilyCeremonies() {
           From temple coordination and accommodation to transport and
           day-by-day assistance, every detail is thoughtfully arranged.
         </p>
-        <Link className="button button-gold" href="/#plan">
+        <Link className="button button-gold" href="/contact">
           Plan a Family Ceremony
         </Link>
       </Reveal>

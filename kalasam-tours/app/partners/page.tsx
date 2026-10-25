@@ -1,8 +1,8 @@
 import { travelPartners } from "@/data/homepage";
-import { Reveal } from "@/components/home/Reveal";
-import { SectionHeading } from "@/components/home/SectionHeading";
+import { Reveal } from "../_components/shared/Reveal";
+import { SectionHeading } from "../_components/shared/SectionHeading";
 
-export function B2BPartners() {
+export default function PartnersPage() {
   return (
     <section id="partners" className="section partner-section">
       <div className="container">
@@ -18,7 +18,7 @@ export function B2BPartners() {
             <Reveal key={partner.number}>
               <article className="partner-card">
                 <div className="eyebrow">{partner.number}</div>
-                <h3>{partner.title}</h3>
+                <h2>{partner.title}</h2>
                 <p>{partner.description}</p>
               </article>
             </Reveal>

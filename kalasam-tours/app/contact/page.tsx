@@ -1,12 +1,12 @@
-import { Reveal } from "@/components/home/Reveal";
 import { createWhatsAppUrl } from "@/lib/whatsapp";
+import { Reveal } from "../_components/shared/Reveal";
 
-export function FinalCTA() {
+export default function ContactPage() {
   return (
     <section id="plan" className="final-cta">
       <Reveal>
         <div className="eyebrow">Begin Your Journey</div>
-        <h2>Tell us where your heart wants to go.</h2>
+        <h1>Tell us where your heart wants to go.</h1>
         <p>
           Share your dates, family needs, preferred destinations and purpose.
           Our team will shape a thoughtful South Indian journey around you.

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { cholaCircuitImage, cholaCircuitSteps } from "@/data/homepage";
-import { ImageCard } from "@/components/home/ImageCard";
-import { Reveal } from "@/components/home/Reveal";
+import { ImageCard } from "../_components/shared/ImageCard";
+import { Reveal } from "../_components/shared/Reveal";
 
-export function TempleCircuit() {
+export default function TempleCircuitsPage() {
   return (
     <section id="circuits" className="section dark-section">
       <div className="container circuit-layout">
@@ -18,7 +18,7 @@ export function TempleCircuit() {
         <Reveal>
           <div className="circuit-copy">
             <div className="eyebrow">Signature Experience</div>
-            <h2>The Chola Temple Circuit</h2>
+            <h1>The Chola Temple Circuit</h1>
             <div className="ornament ornament-left" aria-hidden="true" />
             <p className="body-copy">
               A thoughtfully paced pilgrimage through the architectural
@@ -39,7 +39,7 @@ export function TempleCircuit() {
                 </div>
               ))}
             </div>
-            <Link className="button button-gold circuit-button" href="/#plan">
+            <Link className="button button-gold circuit-button" href="/contact">
               Build This Journey
             </Link>
           </div>

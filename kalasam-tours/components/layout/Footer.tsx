@@ -5,7 +5,7 @@ export function Footer() {
     <footer className="footer">
       <div className="container footer-grid">
         <div>
-          <Link className="brand" href="/#top">
+          <Link className="brand" href="/">
             <span className="brand-mark" aria-hidden="true">
               𑁍
             </span>
@@ -20,16 +20,16 @@ export function Footer() {
 
         <div>
           <h2 className="footer-title">Explore</h2>
-          <Link className="block" href="/#journeys">Journeys</Link>
-          <Link className="block" href="/#destinations">Destinations</Link>
-          <Link className="block" href="/#circuits">Temple Circuits</Link>
+          <Link className="block" href="/journeys">Journeys</Link>
+          <Link className="block" href="/destinations">Destinations</Link>
+          <Link className="block" href="/temple-circuits">Temple Circuits</Link>
         </div>
 
         <div>
           <h2 className="footer-title">Plan</h2>
-          <Link className="block" href="/#ceremonies">Family Ceremonies</Link>
-          <Link className="block" href="/#senior">Senior Assistance</Link>
-          <Link className="block" href="/#partners">B2B Partners</Link>
+          <Link className="block" href="/ceremonies">Family Ceremonies</Link>
+          <Link className="block" href="/senior-assistance">Senior Assistance</Link>
+          <Link className="block" href="/partners">Travel Partners</Link>
         </div>
 
         <div>

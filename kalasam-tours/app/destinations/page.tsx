@@ -1,9 +1,9 @@
 import { destinations } from "@/data/homepage";
-import { ImageCard } from "@/components/home/ImageCard";
-import { Reveal } from "@/components/home/Reveal";
-import { SectionHeading } from "@/components/home/SectionHeading";
+import { ImageCard } from "../_components/shared/ImageCard";
+import { Reveal } from "../_components/shared/Reveal";
+import { SectionHeading } from "../_components/shared/SectionHeading";
 
-export function Destinations() {
+export default function DestinationsPage() {
   return (
     <section id="destinations" className="section destinations-section">
       <div className="container">

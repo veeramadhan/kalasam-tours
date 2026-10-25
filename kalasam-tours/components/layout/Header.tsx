@@ -1,21 +1,60 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const navigation = [
-  { label: "Journeys", href: "/#journeys" },
-  { label: "Temple Circuits", href: "/#circuits" },
-  { label: "Ceremonies", href: "/#ceremonies" },
-  { label: "Senior Care", href: "/#senior" },
-  { label: "B2B", href: "/#partners" },
+  { label: "Journeys", href: "/journeys", sectionId: "journeys" },
+  {
+    label: "Temple Circuits",
+    href: "/temple-circuits",
+    sectionId: "circuits",
+  },
+  {
+    label: "Destinations",
+    href: "/destinations",
+    sectionId: "destinations",
+  },
+  { label: "Ceremonies", href: "/ceremonies", sectionId: "ceremonies" },
+  {
+    label: "Senior Care",
+    href: "/senior-assistance",
+    sectionId: "senior",
+  },
+  { label: "Travel Partners", href: "/partners", sectionId: "partners" },
 ];
 
 export function Header() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  function handleNavigation(
+    event: React.MouseEvent<HTMLAnchorElement>,
+    sectionId: string,
+  ) {
+    setOpen(false);
+
+    if (pathname !== "/") {
+      return;
+    }
+
+    const section = document.getElementById(sectionId);
+
+    if (!section) {
+      return;
+    }
+
+    event.preventDefault();
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   useEffect(() => {
+    if (pathname !== "/") {
+      return;
+    }
+
     const hero = document.getElementById("top");
 
     if (!hero || !("IntersectionObserver" in window)) {
@@ -29,12 +68,12 @@ export function Header() {
 
     observer.observe(hero);
     return () => observer.disconnect();
-  }, []);
+  }, [pathname]);
 
   return (
     <header
       className="site-header"
-      data-scrolled={scrolled}
+      data-scrolled={scrolled || pathname !== "/"}
       data-menu-open={open}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
@@ -43,7 +82,7 @@ export function Header() {
       }}
     >
       <div className="container nav-inner">
-        <Link className="brand" href="/#top" onClick={() => setOpen(false)}>
+        <Link className="brand" href="/" onClick={() => setOpen(false)}>
           <span className="brand-mark" aria-hidden="true">
             𑁍
           </span>
@@ -52,13 +91,21 @@ export function Header() {
 
         <nav className="desktop-nav" aria-label="Main navigation">
           {navigation.map((item) => (
-            <Link key={item.href} href={item.href}>
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={(event) => handleNavigation(event, item.sectionId)}
+            >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <Link className="nav-cta" href="/#plan">
+        <Link
+          className="nav-cta"
+          href="/contact"
+          onClick={(event) => handleNavigation(event, "plan")}
+        >
           Plan My Journey
         </Link>
 
@@ -92,15 +139,15 @@ export function Header() {
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => setOpen(false)}
+              onClick={(event) => handleNavigation(event, item.sectionId)}
             >
               {item.label}
             </Link>
           ))}
           <Link
             className="mobile-cta"
-            href="/#plan"
-            onClick={() => setOpen(false)}
+            href="/contact"
+            onClick={(event) => handleNavigation(event, "plan")}
           >
             Plan My Journey
           </Link>

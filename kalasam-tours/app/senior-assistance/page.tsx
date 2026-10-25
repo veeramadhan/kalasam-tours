@@ -1,8 +1,8 @@
 import { assistanceFeatures, seniorImage } from "@/data/homepage";
-import { ImageCard } from "@/components/home/ImageCard";
-import { Reveal } from "@/components/home/Reveal";
+import { ImageCard } from "../_components/shared/ImageCard";
+import { Reveal } from "../_components/shared/Reveal";
 
-export function SeniorAssistance() {
+export default function SeniorAssistancePage() {
   return (
     <section id="senior" className="section senior-section">
       <div className="container senior-layout">
@@ -17,7 +17,7 @@ export function SeniorAssistance() {
         <Reveal>
           <div className="senior-copy">
             <div className="eyebrow">Travel With Confidence</div>
-            <h2>Care for Every Generation</h2>
+            <h1>Care for Every Generation</h1>
             <div className="ornament ornament-left" aria-hidden="true" />
             <p className="body-copy">
               For senior travellers, comfort is not an extra. Our journeys can
