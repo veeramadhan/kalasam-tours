@@ -1,86 +1,81 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { DemoButton, useFeedback } from "@/components/ui/feedback";
+import { useState, type FormEvent } from "react";
+import { browserApi } from "@/lib/api-client";
+import { marketTimestamp } from "@/lib/market-contracts";
+import { formatPaperMoney } from "@/lib/paper-account";
+import type { Risk } from "@/lib/paper-contracts";
+import { KillControl } from "@/features/paper-trading/KillControl";
+import { paperError, usePaper, usePaperQuery } from "@/features/paper-trading/PaperContext";
 
-const preferenceKey = "tradepilot_demo_risk";
-const fields = [
-  { name: "capital", label: "Starting virtual capital (₹)", min: 1000 },
-  { name: "tradeRisk", label: "Max planned risk / trade (₹)", min: 1 },
-  { name: "dailyLoss", label: "Daily loss threshold (₹)", min: 1 },
-  { name: "maxTrades", label: "Max trades / day", min: 1 },
+const parameters = [
+  ["spread_bps", "Maximum spread (bps)", 1, 5000, 1],
+  ["freshness_seconds", "Depth freshness (seconds)", 1, 30, 1],
+  ["slippage_ticks", "Adverse slippage (ticks)", 1, 20, 1],
+  ["brokerage", "Estimated brokerage (₹)", 0, 100, 0.01],
+  ["statutory_bps", "Estimated statutory charges (bps)", 0, 500, 1],
+  ["transaction_bps", "Estimated transaction charges (bps)", 0, 500, 1],
 ] as const;
-const schema = z.object({
-  capital: z.number().min(1000),
-  tradeRisk: z.number().min(1),
-  dailyLoss: z.number().min(1),
-  maxTrades: z.number().int().min(1),
-}).refine(({ capital, tradeRisk, dailyLoss }) => tradeRisk <= capital && dailyLoss <= capital);
-type Preferences = z.infer<typeof schema>;
 
-export function RiskSettings() {
-  const notify = useFeedback();
-  const { register, handleSubmit, reset } = useForm<Preferences>({
-    defaultValues: { capital: 10000, tradeRisk: 100, dailyLoss: 200, maxTrades: 3 },
-  });
+function ExecutionSettings({ risk }: { risk: Risk }) {
+  const { csrf, refresh } = usePaper();
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const body = Object.fromEntries(parameters.map(([field]) => [field,
+      field === "brokerage" ? String(form.get(field)) : Number(form.get(field))]));
+    setBusy(true);
     try {
-      const stored: unknown = JSON.parse(localStorage.getItem(preferenceKey) ?? "null");
-      const candidate = Array.isArray(stored) && stored.length === fields.length
-        ? Object.fromEntries(fields.map(({ name }, index) => [name, stored[index]]))
-        : stored;
-      const parsed = schema.safeParse(candidate);
-      if (parsed.success) reset(parsed.data);
-    } catch {
-      // Browser storage may be unavailable or contain malformed data.
-    }
-  }, [reset]);
-
-  function save(values: Preferences) {
-    const parsed = schema.safeParse(values);
-    if (!parsed.success) {
-      notify("Use positive values, a whole number of trades, and risk limits within virtual capital.");
-      return;
-    }
-    try {
-      localStorage.setItem(preferenceKey, JSON.stringify(parsed.data));
-      notify("Demo preferences saved in this browser.");
-    } catch {
-      notify("Browser storage is unavailable. Preferences could not be saved.");
+      await browserApi.updatePaperRisk(csrf, body);
+      refresh();
+      setMessage("Server execution settings saved.");
+    } catch (error) {
+      setMessage(paperError(error));
+    } finally {
+      setBusy(false);
     }
   }
 
-  return (
-    <>
-      <p className="section-intro">Set browser-local demo preferences. Server-side risk enforcement is planned for the paper engine.</p>
-      <div className="feature-grid">
-        <section className="card feature-card">
-          <h2>Risk Limits</h2>
-          <form onSubmit={handleSubmit(save)}>
-            {fields.map(({ name, label, min }) => (
-              <div className="field" key={name}>
-                <label htmlFor={name}>{label}</label>
-                <input id={name} type="number" min={min} step={name === "maxTrades" ? 1 : "0.01"}
-                  required {...register(name, { valueAsNumber: true })} />
-              </div>
-            ))}
-            <button className="action" type="submit">Save demo preferences</button>
-          </form>
-        </section>
-        <section className="card feature-card">
-          <h2>System Safety</h2>
-          <div className="list-lines">
-            <div>Execution mode <span>PAPER ONLY</span></div>
-            <div>Upstox feed <span>NOT CONNECTED</span></div>
-            <div>Agent <span>NOT RUNNING</span></div>
-            <div>Overnight positions <span>DISABLED</span></div>
-          </div>
-          <DemoButton className="chip danger full-action" message="The demo has no running trading agent.">Emergency stop</DemoButton>
-        </section>
-      </div>
-    </>
-  );
+  return <form onSubmit={save} className="stack">
+    <fieldset className="paper-fields" disabled={busy}>
+      {parameters.map(([field, label, min, max, step]) =>
+        <label key={field}>{label}<input name={field} type="number" min={min} max={max} step={step} defaultValue={risk[field]} required /></label>)}
+      <button className="action">Save execution settings</button>
+    </fieldset>
+    {message && <p role="status">{message}</p>}
+  </form>;
+}
+
+export function RiskSettings() {
+  const settings = usePaperQuery(browserApi.paperRisk);
+  const summary = usePaperQuery(browserApi.summary);
+  const events = usePaperQuery(browserApi.paperEvents);
+  const limits = settings.data;
+
+  return <div className="feature-grid">
+    <section className="card feature-card">
+      <h2>Server Risk Limits</h2>
+      {limits ? <div className="list-lines">
+        <div>Maximum planned risk <span>{formatPaperMoney(limits.max_trade_risk)}</span></div>
+        <div>Daily loss threshold <span>{formatPaperMoney(limits.daily_loss_threshold)}</span></div>
+        <div>Remaining daily risk <span>{formatPaperMoney(summary.data?.remaining_daily_risk)}</span></div>
+        <div>Maximum entries per day <span>{limits.max_daily_entries}</span></div>
+        <div>Maximum open positions <span>{limits.max_open_positions}</span></div>
+        <div>Automatic entries <span>Disabled</span></div>
+      </div> : <p role="status">{settings.error ?? "Loading risk limits…"}</p>}
+      <p className="muted-note">Stops and daily thresholds can be exceeded during gaps, illiquidity, or missing executable depth.</p>
+      {limits && <ExecutionSettings risk={limits} />}
+    </section>
+    <KillControl />
+    <section className="card feature-card wide">
+      <h2>Risk and Execution Events</h2>
+      {events.data?.length ? <ul>{events.data.map((event) =>
+        <li key={event.id}>{marketTimestamp(event.created_at)} · {event.category} · {event.code} · {event.detail}</li>)}</ul>
+        : <p role="status">{events.error ?? (events.data ? "No risk events recorded." : "Loading events…")}</p>}
+    </section>
+  </div>;
 }

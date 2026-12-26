@@ -1,0 +1,127 @@
+name: tradepilot
+
+x-api-environment: &api-environment
+  TRADEPILOT_ENVIRONMENT: ${TRADEPILOT_ENVIRONMENT:-development}
+  TRADEPILOT_FRONTEND_ORIGIN: ${TRADEPILOT_FRONTEND_ORIGIN:-http://127.0.0.1:3000}
+  TRADEPILOT_POSTGRES_PASSWORD: ${TRADEPILOT_POSTGRES_PASSWORD:?Set a strong PostgreSQL password in .env}
+  TRADEPILOT_MARKET_PROVIDER: ${TRADEPILOT_MARKET_PROVIDER:-offline}
+  TRADEPILOT_MARKET_STREAM_ENABLED: ${TRADEPILOT_MARKET_STREAM_ENABLED:-true}
+  TRADEPILOT_REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tradepilot
+      POSTGRES_DB: tradepilot
+      POSTGRES_PASSWORD: ${TRADEPILOT_POSTGRES_PASSWORD:?Set a strong PostgreSQL password in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tradepilot -d tradepilot"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+    networks: [data]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks: [data]
+
+  api:
+    build:
+      context: ../apps/api
+      target: runtime
+    environment:
+      <<: *api-environment
+      TRADEPILOT_TELEGRAM_ENABLED: ${TRADEPILOT_TELEGRAM_ENABLED:-false}
+      TRADEPILOT_OLLAMA_BASE_URL: ${TRADEPILOT_OLLAMA_BASE_URL:-http://ollama:11434}
+      TRADEPILOT_OLLAMA_MODEL: ${TRADEPILOT_OLLAMA_MODEL:-qwen3:4b}
+      TRADEPILOT_OLLAMA_TIMEOUT_SECONDS: ${TRADEPILOT_OLLAMA_TIMEOUT_SECONDS:-120}
+      TRADEPILOT_OLLAMA_CONTEXT_TOKENS: ${TRADEPILOT_OLLAMA_CONTEXT_TOKENS:-4096}
+      TRADEPILOT_UPSTOX_ANALYTICS_TOKEN: ${TRADEPILOT_UPSTOX_ANALYTICS_TOKEN:-}
+    ports:
+      - "127.0.0.1:${TRADEPILOT_API_PORT:-8000}:8000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=6)"
+      interval: 3s
+      timeout: 7s
+      retries: 20
+    networks: [edge, data, analyst]
+
+  telegram:
+    profiles: [telegram]
+    image: tradepilot-api:latest
+    command: ["python", "-m", "app.telegram.worker"]
+    environment:
+      <<: *api-environment
+      TRADEPILOT_TELEGRAM_ENABLED: ${TRADEPILOT_TELEGRAM_ENABLED:-false}
+      TRADEPILOT_TELEGRAM_BOT_TOKEN: ${TRADEPILOT_TELEGRAM_BOT_TOKEN:-}
+      TRADEPILOT_TELEGRAM_CHAT_ID: ${TRADEPILOT_TELEGRAM_CHAT_ID:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: on-failure:5
+    networks: [edge, data]
+
+  ollama:
+    image: ollama/ollama:0.40.18
+    profiles: [analyst]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_MAX_QUEUE: "1"
+      OLLAMA_VULKAN: "0"
+    cpus: 4
+    mem_limit: 5500m
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    networks: [analyst]
+
+  tests:
+    profiles: [test]
+    build:
+      context: ../apps/api
+      target: test
+    environment:
+      <<: *api-environment
+      TRADEPILOT_ENVIRONMENT: test
+      TRADEPILOT_MARKET_PROVIDER: offline
+      TRADEPILOT_REDIS_URL: redis://redis:6379/15
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [data]
+
+networks:
+  analyst:
+    internal: true
+  edge:
+  data:
+    internal: true
+
+volumes:
+  ollama_models:
+  postgres_data:
+  redis_data:

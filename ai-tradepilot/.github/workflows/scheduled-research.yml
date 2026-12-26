@@ -1,0 +1,178 @@
+name: Scheduled research
+
+on:
+  schedule:
+    - cron: '35,45 3 * * 1-5'
+    - cron: '1,16,31,46 4-9 * * 1-5'
+    - cron: '0 10 * * 1-5'
+    - cron: '5,20 10 * * 1-5'
+    - cron: '55 3 * * 1-5'
+    - cron: '40 4-9 * * 1-5'
+    - cron: '15 10 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [research, storage, telegram-test, monitor]
+        default: research
+      reconcile_date:
+        description: "Optional completed IST date (YYYY-MM-DD, past six days)"
+        type: string
+      send_telegram:
+        description: "Deliver messages from the staging outbox"
+        type: boolean
+        default: false
+      scheduled_tick:
+        description: "Optional scheduler UTC timestamp for dispatch auditing"
+        type: string
+      scan_stocks:
+        description: "Include an opt-in stock scan on this research dispatch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      ((github.event.schedule == '55 3 * * 1-5' ||
+        github.event.schedule == '40 4-9 * * 1-5' ||
+        github.event.schedule == '15 10 * * 1-5') &&
+        vars.CLOUD_MONITOR_ENABLED == 'true') ||
+      ((github.event.schedule == '35,45 3 * * 1-5' ||
+        github.event.schedule == '1,16,31,46 4-9 * * 1-5' ||
+        github.event.schedule == '0 10 * * 1-5' ||
+        github.event.schedule == '5,20 10 * * 1-5') &&
+        vars.CLOUD_SCHEDULE_ENABLED == 'true')
+    concurrency:
+      group: >-
+        tradepilot-${{ (inputs.operation == 'monitor' ||
+        github.event.schedule == '55 3 * * 1-5' ||
+        github.event.schedule == '40 4-9 * * 1-5' ||
+        github.event.schedule == '15 10 * * 1-5') && 'monitor' || 'scheduled-research' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: phase11b-staging
+    timeout-minutes: 4
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/api
+    env:
+      TRADEPILOT_RUNTIME_MODE: scheduled-cloud
+      TRADEPILOT_ENVIRONMENT: production
+      TRADEPILOT_POSTGRES_HOST: ${{ vars.CLOUD_DB_HOST }}
+      TRADEPILOT_POSTGRES_PORT: ${{ vars.CLOUD_DB_PORT }}
+      TRADEPILOT_POSTGRES_DATABASE: ${{ vars.CLOUD_DB_NAME }}
+      TRADEPILOT_POSTGRES_SSLMODE: verify-full
+      TRADEPILOT_POSTGRES_POOL: session
+      TRADEPILOT_MARKET_PROVIDER: upstox
+      TRADEPILOT_MARKET_STREAM_ENABLED: 'false'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MONITOR_RUN: >-
+        ${{ inputs.operation == 'monitor' ||
+        github.event.schedule == '55 3 * * 1-5' ||
+        github.event.schedule == '40 4-9 * * 1-5' ||
+        github.event.schedule == '15 10 * * 1-5' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/api/pyproject.toml
+      - name: Validate database configuration and stage the CA
+        env:
+          CLOUD_DB_CA_CERT: ${{ secrets.CLOUD_DB_CA_CERT }}
+          TRADEPILOT_POSTGRES_USER: ${{ secrets.CLOUD_DB_USER }}
+          TRADEPILOT_POSTGRES_PASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+        run: bash ../../infrastructure/cloud/github-db-preflight.sh
+      - name: Install worker
+        env:
+          INSTALL_ML: ${{ (github.event_name == 'schedule' && env.MONITOR_RUN != 'true') || inputs.operation == 'research' }}
+        run: |
+          started=$SECONDS
+          trap 'printf "Dependency install wall seconds: %s\n" "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          package=.
+          if [[ "$INSTALL_ML" == true ]] && python -c '
+          import sys, tomllib
+          with open("pyproject.toml", "rb") as config:
+              extras = tomllib.load(config)["project"].get("optional-dependencies", {})
+          sys.exit("ml" not in extras)
+          '; then
+            package='.[ml]'
+          fi
+          python -m pip install --disable-pip-version-check "$package"
+      - name: Run one bounded research cycle
+        if: (github.event_name == 'schedule' && env.MONITOR_RUN != 'true') || inputs.operation == 'research'
+        env:
+          TRADEPILOT_POSTGRES_USER: ${{ secrets.CLOUD_DB_USER }}
+          TRADEPILOT_POSTGRES_PASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+          TRADEPILOT_FRONTEND_ORIGIN: ${{ vars.CLOUD_FRONTEND_ORIGIN }}
+          TRADEPILOT_UPSTOX_ANALYTICS_TOKEN: ${{ secrets.CLOUD_UPSTOX_ANALYTICS_TOKEN }}
+          TRADEPILOT_STOCK_SCANNER_ENABLED: >-
+            ${{ vars.CLOUD_STOCK_SCANNER_ENABLED == 'true' ||
+            (inputs.operation == 'research' && inputs.scan_stocks) }}
+          TRADEPILOT_STOCK_SCANNER_CONCURRENCY: ${{ vars.CLOUD_STOCK_SCANNER_CONCURRENCY || '6' }}
+          TRADEPILOT_STOCK_SCANNER_RPS: ${{ vars.CLOUD_STOCK_SCANNER_RPS || '8' }}
+          TRADEPILOT_STOCK_SCANNER_MAX_SYMBOLS: ${{ vars.CLOUD_STOCK_SCANNER_MAX_SYMBOLS || '50' }}
+          TRADEPILOT_UPSTOX_ANALYTICS_EXPIRES_ON: ${{ vars.CLOUD_UPSTOX_ANALYTICS_EXPIRES_ON }}
+          TRADEPILOT_TELEGRAM_ENABLED: ${{ vars.CLOUD_TELEGRAM_OWNER == 'cloud' && vars.CLOUD_TELEGRAM_ENABLED == 'true' && (github.event_name == 'schedule' || inputs.send_telegram) }}
+          TRADEPILOT_TELEGRAM_BOT_TOKEN: ${{ secrets.CLOUD_TELEGRAM_BOT_TOKEN }}
+          TRADEPILOT_TELEGRAM_CHAT_ID: ${{ secrets.CLOUD_TELEGRAM_CHAT_ID }}
+          RECONCILE_DATE: ${{ inputs.reconcile_date }}
+          SCHEDULED_TICK: ${{ inputs.scheduled_tick }}
+        run: |
+          set -euo pipefail
+          started=$SECONDS
+          trap 'printf "Worker step wall seconds: %s\n" "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"' EXIT
+          if [[ "$SCHEDULED_TICK" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            printf 'Dispatch tick (UTC): %s\nWorker started (UTC): %s\n' "$SCHEDULED_TICK" "$(date -u +%FT%TZ)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          args=()
+          if [[ -n "$RECONCILE_DATE" ]]; then args+=(--date "$RECONCILE_DATE"); fi
+          if [[ "$TRADEPILOT_TELEGRAM_ENABLED" != true ]]; then args+=(--no-send); fi
+          python -m app.cloud.research "${args[@]}"
+      - name: Send isolated cloud Telegram test
+        if: inputs.operation == 'telegram-test'
+        env:
+          TRADEPILOT_POSTGRES_USER: ${{ secrets.CLOUD_DB_USER }}
+          TRADEPILOT_POSTGRES_PASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+          TRADEPILOT_FRONTEND_ORIGIN: ${{ vars.CLOUD_FRONTEND_ORIGIN }}
+          TRADEPILOT_TELEGRAM_BOT_TOKEN: ${{ secrets.CLOUD_TELEGRAM_BOT_TOKEN }}
+          TRADEPILOT_TELEGRAM_CHAT_ID: ${{ secrets.CLOUD_TELEGRAM_CHAT_ID }}
+          CLOUD_TELEGRAM_OWNER: ${{ vars.CLOUD_TELEGRAM_OWNER }}
+        run: |
+          set -euo pipefail
+          if [[ "$CLOUD_TELEGRAM_OWNER" != cloud ]]; then
+            echo '::error::Stop local delivery before setting CLOUD_TELEGRAM_OWNER=cloud.'
+            exit 1
+          fi
+          python -m app.cloud.research --telegram-test "$GITHUB_RUN_ID"
+      - name: Check cloud research heartbeat
+        if: env.MONITOR_RUN == 'true'
+        env:
+          TRADEPILOT_POSTGRES_USER: ${{ secrets.CLOUD_DB_USER }}
+          TRADEPILOT_POSTGRES_PASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+          REQUIRE_CLOSE_REPORT: ${{ vars.CLOUD_TELEGRAM_OWNER == 'cloud' && vars.CLOUD_TELEGRAM_ENABLED == 'true' }}
+        run: python -m app.cloud.monitor
+      - name: Run read-only storage audit
+        if: inputs.operation == 'storage' || github.event.schedule == '0 10 * * 1-5'
+        env:
+          TRADEPILOT_POSTGRES_USER: ${{ secrets.CLOUD_DB_USER }}
+          TRADEPILOT_POSTGRES_PASSWORD: ${{ secrets.CLOUD_DB_PASSWORD }}
+          TRADEPILOT_TELEGRAM_ENABLED: 'false'
+        run: |
+          python -m app.cloud.storage --check-only
+          python -m app.cloud.storage
+      - name: Remove the staged CA
+        if: always()
+        run: |
+          if [[ "${TRADEPILOT_POSTGRES_SSLROOTCERT:-}" == "$RUNNER_TEMP"/tradepilot-db-ca.*.pem ]]; then
+            rm -f -- "$TRADEPILOT_POSTGRES_SSLROOTCERT"
+          fi

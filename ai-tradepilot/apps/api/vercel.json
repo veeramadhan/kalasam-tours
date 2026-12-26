@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "vercel_app.py": {
+      "includeFiles": "alembic/**",
+      "maxDuration": 30
+    }
+  }
+}

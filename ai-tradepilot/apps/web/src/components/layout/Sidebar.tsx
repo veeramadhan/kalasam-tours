@@ -29,7 +29,7 @@ export function Sidebar({ pathname, onNavigate }: { pathname: string; onNavigate
       <div className="side-bottom">
         <b><span aria-hidden="true">●</span> Paper environment</b>
         <p>Workspace for simulated trades and index options research.</p>
-        <div className="metric-note">Broker data <b>Upstox (planned)</b></div>
+        <div className="metric-note">Broker data <b>Upstox or offline</b></div>
       </div>
     </>
   );
