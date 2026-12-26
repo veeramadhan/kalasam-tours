@@ -141,11 +141,6 @@ export const assistanceFeatures: AssistanceFeature[] = [
   },
 ];
 
-export const testimonialImage = {
-  src: "/images/family-testimonial.webp",
-  alt: "A multigenerational family walking together through a South Indian temple courtyard",
-};
-
 export const travelPartners: PartnerType[] = [
   {
     number: "01",

@@ -21,8 +21,10 @@ export function Footer() {
         <div>
           <h2 className="footer-title">Explore</h2>
           <Link className="block" href="/journeys">Journeys</Link>
+          <Link className="block" href="/spiritual-services">Spiritual Services</Link>
           <Link className="block" href="/destinations">Destinations</Link>
           <Link className="block" href="/temple-circuits">Temple Circuits</Link>
+          <Link className="block" href="/temples">Temple Guides</Link>
         </div>
 
         <div>
@@ -41,10 +43,7 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="container footer-copy">
-        © 2026 Kalasam Tours · Design prototype · Images are visual placeholders
-        and should be replaced with licensed brand photography.
-      </div>
+      <div className="container footer-copy">© 2026 Kalasam Tours</div>
     </footer>
   );
 }

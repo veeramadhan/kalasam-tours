@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { assistanceFeatures, seniorImage } from "@/data/homepage";
 import { ImageCard } from "../_components/shared/ImageCard";
 import { Reveal } from "../_components/shared/Reveal";
+
+export const metadata: Metadata = {
+  title: "Senior Assistance",
+  description:
+    "Plan a South India journey with a pace, transfers and support requirements discussed around senior travellers.",
+};
 
 export default function SeniorAssistancePage() {
   return (

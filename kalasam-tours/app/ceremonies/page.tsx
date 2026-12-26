@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ceremonyImage } from "@/data/homepage";
 import { ImageCard } from "../_components/shared/ImageCard";
 import { Reveal } from "../_components/shared/Reveal";
+
+export const metadata: Metadata = {
+  title: "Family Religious Ceremonies",
+  description:
+    "Discuss South India temple journeys and travel coordination for meaningful family religious ceremonies.",
+};
 
 export default function CeremoniesPage() {
   return (

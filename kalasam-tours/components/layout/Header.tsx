@@ -2,27 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 
 const navigation = [
-  { label: "Journeys", href: "/journeys", sectionId: "journeys" },
+  { label: "Journeys", href: "/journeys", homeSectionId: "journeys" },
+  {
+    label: "Spiritual Services",
+    href: "/spiritual-services",
+    homeSectionId: "spiritual-services",
+  },
   {
     label: "Temple Circuits",
     href: "/temple-circuits",
-    sectionId: "circuits",
+    homeSectionId: "circuits",
+  },
+  {
+    label: "Temple Guides",
+    href: "/temples",
+    homeSectionId: "temple-guides",
   },
   {
     label: "Destinations",
     href: "/destinations",
-    sectionId: "destinations",
+    homeSectionId: "destinations",
   },
-  { label: "Ceremonies", href: "/ceremonies", sectionId: "ceremonies" },
+  { label: "Ceremonies", href: "/ceremonies", homeSectionId: "ceremonies" },
   {
-    label: "Senior Care",
+    label: "Senior Assistance",
     href: "/senior-assistance",
-    sectionId: "senior",
+    homeSectionId: "senior",
   },
-  { label: "Travel Partners", href: "/partners", sectionId: "partners" },
+  {
+    label: "Travel Partners",
+    href: "/partners",
+    homeSectionId: "partners",
+  },
 ];
 
 export function Header() {
@@ -30,24 +44,38 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
+  function getNavigationHref(href: string, homeSectionId?: string) {
+    if (pathname === "/" && homeSectionId) {
+      return `#${homeSectionId}`;
+    }
+
+    return href;
+  }
+
   function handleNavigation(
-    event: React.MouseEvent<HTMLAnchorElement>,
-    sectionId: string,
+    event: MouseEvent<HTMLAnchorElement>,
+    homeSectionId?: string,
   ) {
     setOpen(false);
 
-    if (pathname !== "/") {
+    if (pathname !== "/" || !homeSectionId) {
       return;
     }
 
-    const section = document.getElementById(sectionId);
+    const section = document.getElementById(homeSectionId);
 
     if (!section) {
       return;
     }
 
     event.preventDefault();
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    const hash = `#${homeSectionId}`;
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", hash);
+    }
+
+    section.scrollIntoView({ block: "start" });
   }
 
   useEffect(() => {
@@ -93,8 +121,10 @@ export function Header() {
           {navigation.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
-              onClick={(event) => handleNavigation(event, item.sectionId)}
+              href={getNavigationHref(item.href, item.homeSectionId)}
+              onClick={(event) =>
+                handleNavigation(event, item.homeSectionId)
+              }
             >
               {item.label}
             </Link>
@@ -103,7 +133,7 @@ export function Header() {
 
         <Link
           className="nav-cta"
-          href="/contact"
+          href={getNavigationHref("/contact", "plan")}
           onClick={(event) => handleNavigation(event, "plan")}
         >
           Plan My Journey
@@ -138,15 +168,17 @@ export function Header() {
           {navigation.map((item) => (
             <Link
               key={item.href}
-              href={item.href}
-              onClick={(event) => handleNavigation(event, item.sectionId)}
+              href={getNavigationHref(item.href, item.homeSectionId)}
+              onClick={(event) =>
+                handleNavigation(event, item.homeSectionId)
+              }
             >
               {item.label}
             </Link>
           ))}
           <Link
             className="mobile-cta"
-            href="/contact"
+            href={getNavigationHref("/contact", "plan")}
             onClick={(event) => handleNavigation(event, "plan")}
           >
             Plan My Journey

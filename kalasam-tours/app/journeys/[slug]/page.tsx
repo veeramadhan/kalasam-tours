@@ -1,15 +1,27 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { journeys } from "@/data/homepage";
+import { getJourneySlug } from "@/lib/journeys";
 import { createWhatsAppUrl } from "@/lib/whatsapp";
 import { ImageCard } from "../../_components/shared/ImageCard";
 
-function getJourneySlug(title: string) {
-  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
 export function generateStaticParams() {
   return journeys.map((journey) => ({ slug: getJourneySlug(journey.title) }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/journeys/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const journey = journeys.find((item) => getJourneySlug(item.title) === slug);
+
+  return journey
+    ? {
+        title: journey.title,
+        description: journey.description,
+      }
+    : {};
 }
 
 export default async function JourneyPage({

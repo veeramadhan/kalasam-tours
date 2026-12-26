@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { journeys } from "@/data/homepage";
-import { createWhatsAppUrl } from "@/lib/whatsapp";
+import { getJourneySlug } from "@/lib/journeys";
 import { ImageCard } from "../_components/shared/ImageCard";
 import { Reveal } from "../_components/shared/Reveal";
 import { SectionHeading } from "../_components/shared/SectionHeading";
+
+export const metadata: Metadata = {
+  title: "South India Journeys",
+  description:
+    "Explore curated spiritual and heritage journeys across Tamil Nadu, Kerala and Karnataka.",
+};
 
 export default function JourneysPage() {
   return (
@@ -17,7 +25,7 @@ export default function JourneysPage() {
         </Reveal>
         <div className="journey-grid">
           {journeys.map((journey) => {
-            const enquiryMessage = `Hello Kalasam Tourism, I would like to know more about the ${journey.title} journey in ${journey.region}.`;
+            const journeySlug = getJourneySlug(journey.title);
 
             return (
               <Reveal key={journey.number}>
@@ -34,15 +42,12 @@ export default function JourneysPage() {
                     </div>
                     <h3>{journey.title}</h3>
                     <p>{journey.description}</p>
-                    <a
+                    <Link
                       className="text-link"
-                      href={createWhatsAppUrl(enquiryMessage)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Ask about the ${journey.title} journey on WhatsApp`}
+                      href={`/journeys/${journeySlug}`}
                     >
                       Explore journey <span aria-hidden="true">→</span>
-                    </a>
+                    </Link>
                   </div>
                 </article>
               </Reveal>

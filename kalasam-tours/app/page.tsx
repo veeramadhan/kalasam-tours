@@ -7,9 +7,11 @@ import {
   destinations,
   journeys,
   seniorImage,
-  testimonialImage,
   travelPartners,
 } from "@/data/homepage";
+import { templeCircuits } from "@/data/temple-circuits";
+import { temples } from "@/data/temples";
+import { getJourneySlug } from "@/lib/journeys";
 import { createWhatsAppUrl } from "@/lib/whatsapp";
 import { ImageCard } from "./_components/shared/ImageCard";
 import { Reveal } from "./_components/shared/Reveal";
@@ -45,9 +47,8 @@ export default function HomePage() {
           </h1>
           <div className="ornament" aria-hidden="true" />
           <p className="hero-copy">
-            Travel into the sacred heart of South India — where ancient temples,
-            living traditions and unforgettable moments become one meaningful
-            journey.
+            A premium South India spiritual DMC &amp; concierge for thoughtful
+            pilgrimage journeys, temple enquiries and family travel planning.
           </p>
           <div className="button-row">
             <Link className="button button-gold" href="/journeys">
@@ -74,7 +75,7 @@ export default function HomePage() {
           </Reveal>
           <div className="journey-grid">
             {journeys.map((journey) => {
-              const enquiryMessage = `Hello Kalasam Tourism, I would like to know more about the ${journey.title} journey in ${journey.region}.`;
+              const journeySlug = getJourneySlug(journey.title);
 
               return (
                 <Reveal key={journey.number}>
@@ -91,15 +92,12 @@ export default function HomePage() {
                       </div>
                       <h3>{journey.title}</h3>
                       <p>{journey.description}</p>
-                      <a
+                      <Link
                         className="text-link"
-                        href={createWhatsAppUrl(enquiryMessage)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Ask about the ${journey.title} journey on WhatsApp`}
+                        href={`/journeys/${journeySlug}`}
                       >
                         Explore journey <span aria-hidden="true">→</span>
-                      </a>
+                      </Link>
                     </div>
                   </article>
                 </Reveal>
@@ -109,7 +107,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="circuits" className="section dark-section">
+      <section
+        id="spiritual-services"
+        className="section pooja-section"
+        aria-labelledby="pooja-title"
+      >
+        <div className="container pooja-layout">
+          <div>
+            <div className="eyebrow">Spiritual Enquiries</div>
+            <h2 id="pooja-title">Pariharam &amp; Special Pooja</h2>
+            <p className="body-copy">
+              Looking for information about Pariharam or a Special Pooja?
+              Share what you have in mind and our team can discuss your enquiry.
+              Arrangements and availability need to be confirmed individually.
+            </p>
+          </div>
+          <Link className="button button-gold" href="/spiritual-services">
+            Explore Spiritual Services
+          </Link>
+        </div>
+      </section>
+
+      <section className="section dark-section">
         <div className="container circuit-layout">
           <Reveal>
             <div className="circuit-image">
@@ -151,6 +170,82 @@ export default function HomePage() {
               </Link>
             </div>
           </Reveal>
+        </div>
+      </section>
+
+      <section
+        id="circuits"
+        className="section home-catalog-section"
+        aria-labelledby="home-circuits-title"
+      >
+        <div className="container">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Temple Circuits"
+              title="Choose a Pilgrimage Path"
+              description="Explore established South Indian temple groupings. Route order, duration, access and availability should be confirmed for your dates."
+            />
+          </Reveal>
+          <div className="home-catalog-grid">
+            {templeCircuits.map((circuit, index) => (
+              <Reveal key={circuit.slug}>
+                <article className="home-catalog-card">
+                  <div className="eyebrow">
+                    Circuit {String(index + 1).padStart(2, "0")} ·{" "}
+                    {circuit.temples.length} temples
+                  </div>
+                  <h3>{circuit.title}</h3>
+                  <p>{circuit.description}</p>
+                  <Link
+                    className="text-link"
+                    href={`/temple-circuits/${circuit.slug}`}
+                  >
+                    Explore circuit <span aria-hidden="true">→</span>
+                  </Link>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+          <div className="home-catalog-action">
+            <Link className="button button-outline-dark" href="/temple-circuits">
+              View All Temple Circuits
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="temple-guides"
+        className="section home-catalog-section home-temple-guides"
+        aria-labelledby="home-temple-guides-title"
+      >
+        <div className="container">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Temple Guides"
+              title="Get to Know Sacred Places"
+              description="Read available temple background and travel notes. Official services, opening details and access must be checked with the relevant temple authority."
+            />
+          </Reveal>
+          <div className="home-catalog-grid home-guide-grid">
+            {temples.slice(0, 3).map((temple) => (
+              <Reveal key={temple.slug}>
+                <article className="home-catalog-card">
+                  <div className="eyebrow">{temple.location}</div>
+                  <h3>{temple.name}</h3>
+                  <p>{temple.significance}</p>
+                  <Link className="text-link" href={`/temples/${temple.slug}`}>
+                    Read temple guide <span aria-hidden="true">→</span>
+                  </Link>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+          <div className="home-catalog-action">
+            <Link className="button button-outline-dark" href="/temples">
+              Browse All Temple Guides
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -285,38 +380,6 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section className="section testimonial-section">
-        <div className="container testimonial-layout">
-          <Reveal>
-            <div className="testimonial-image">
-              <ImageCard
-                image={testimonialImage}
-                sizes="(max-width: 850px) 100vw, 50vw"
-              />
-            </div>
-          </Reveal>
-          <Reveal>
-            <div className="quote-card">
-              <h2 className="sr-only">A journey to remember</h2>
-              <div className="eyebrow">Journeys That Stay With You</div>
-              <div className="quote-mark" aria-hidden="true">
-                “
-              </div>
-              <blockquote>
-                Every detail felt thoughtful. We could simply be present with
-                our family and the sacred places we came to experience.
-              </blockquote>
-              <p className="quote-meta">PLACEHOLDER TESTIMONIAL · Singapore</p>
-              <div className="ornament ornament-left" aria-hidden="true" />
-              <p className="quote-note">
-                Sample content for design preview — replace with verified
-                customer reviews.
-              </p>
             </div>
           </Reveal>
         </div>

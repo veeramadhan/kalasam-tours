@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import { destinations } from "@/data/homepage";
 import { ImageCard } from "../_components/shared/ImageCard";
 import { Reveal } from "../_components/shared/Reveal";
 import { SectionHeading } from "../_components/shared/SectionHeading";
+
+export const metadata: Metadata = {
+  title: "South India Destinations",
+  description:
+    "Explore temple towns, heritage and cultural destinations across Tamil Nadu, Kerala and Karnataka.",
+};
 
 export default function DestinationsPage() {
   return (

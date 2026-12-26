@@ -1,33 +1,27 @@
-import { createWhatsAppUrl } from "@/lib/whatsapp";
-import { Reveal } from "../_components/shared/Reveal";
+import type { Metadata } from "next";
+import { EnquiryForm } from "./EnquiryForm";
+
+export const metadata: Metadata = {
+  title: "Plan Your Journey",
+  description:
+    "Share your South India travel dates, temple preferences, ceremony and assistance requirements with Kalasam Tours.",
+};
 
 export default function ContactPage() {
   return (
-    <section id="plan" className="final-cta">
-      <Reveal>
-        <div className="eyebrow">Begin Your Journey</div>
-        <h1>Tell us where your heart wants to go.</h1>
-        <p>
-          Share your dates, family needs, preferred destinations and purpose.
-          Our team will shape a thoughtful South Indian journey around you.
-        </p>
-        <div className="button-row">
-          <a
-            className="button button-gold"
-            href={createWhatsAppUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            WhatsApp Us
-          </a>
-          <a
-            className="button button-outline"
-            href="mailto:hello@kalasamTours.com"
-          >
-            Send an Enquiry
-          </a>
+    <section id="plan" className="section contact-section">
+      <div className="container contact-layout">
+        <div className="contact-heading">
+          <div className="eyebrow">Begin Your Journey</div>
+          <h1>Tell us where your heart wants to go.</h1>
+          <p>
+            Share your travel plans and requirements. Your details will be
+            prepared for WhatsApp or email; they are not sent until you choose
+            to send them from your messaging or email app.
+          </p>
         </div>
-      </Reveal>
+        <EnquiryForm />
+      </div>
     </section>
   );
 }
